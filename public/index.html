@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GreenSense — Greenhouse Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root{--bg:#0d1117;--surf:#161b22;--elev:#1c2128;--hvr:#21262d;--bdr:#30363d;--bdrs:#21262d;--tx:#e6edf3;--txs:#8b949e;--txm:#656d76;--grn:#3fb950;--blu:#58a6ff;--orn:#f0883e;--red:#f85149;--yel:#d29922;--grnd:rgba(63,185,80,.12);--blud:rgba(88,166,255,.12);--ornd:rgba(240,136,62,.12);--redd:rgba(248,81,73,.12);--yeld:rgba(210,153,34,.12);--fn:'Inter',system-ui,sans-serif;--mo:'JetBrains Mono',monospace;--rs:6px;--rm:10px;--rl:14px}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+    body{font-family:var(--fn);background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    button{font-family:var(--fn);cursor:pointer;border:none;background:none}input{font-family:var(--fn)}
+    .app{min-height:100vh;display:flex;flex-direction:column}
+    /* ── Header ── */
+    .hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 28px;height:64px;background:var(--surf);border-bottom:1px solid var(--bdr);position:sticky;top:0;z-index:50}
+    .hbrand{display:flex;align-items:center;gap:10px}.hleaf{font-size:24px}
+    .htitle{font-size:16px;font-weight:700;letter-spacing:-.3px;line-height:1.2}
+    .hsub{display:block;font-size:11px;color:var(--txm);letter-spacing:.3px}
+    .hcenter{text-align:center}.hclock{font-family:var(--mo);font-size:20px;font-weight:500;letter-spacing:1px;line-height:1.2}.hdate{font-size:11px;color:var(--txm)}
+    .hright{display:flex;align-items:center;gap:12px}.hmeta{text-align:right}
+    .hupd,.hreads{display:block;font-size:11px;color:var(--txm)}
+    .pill{display:flex;align-items:center;gap:6px;padding:4px 11px;border-radius:20px;font-size:12px;font-weight:500;white-space:nowrap;border:1px solid transparent}
+    .p-on{background:var(--grnd);color:var(--grn);border-color:rgba(63,185,80,.25)}
+    .p-off{background:var(--redd);color:var(--red);border-color:rgba(248,81,73,.25)}
+    .pdot{width:7px;height:7px;border-radius:50%;background:currentColor}
+    .p-on .pdot{animation:pulse 2s ease-in-out infinite}
+    /* ── Layout ── */
+    .main{flex:1;padding:24px 28px 48px;max-width:1440px;width:100%;margin:0 auto}
+    .stitle{font-size:12px;font-weight:600;color:var(--txm);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+    .srow{display:grid;grid-template-columns:repeat(3,1fr) 250px;gap:16px;margin-bottom:18px}
+    /* ── Stat card ── */
+    .sc{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);padding:18px 20px 14px;display:flex;flex-direction:column;gap:10px}
+    .sc-w{border-color:rgba(210,153,34,.45)}.sc-c{border-color:rgba(248,81,73,.5);background:linear-gradient(135deg,var(--surf) 0%,rgba(248,81,73,.04) 100%)}
+    .sc-top{display:flex;align-items:center;gap:8px}
+    .sc-ico{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--elev);flex-shrink:0}
+    .sc-lr{display:flex;align-items:center;gap:8px;flex:1}.sc-lbl{font-size:13px;font-weight:500;color:var(--txs);flex:1}
+    .sc-vr{display:flex;align-items:baseline;gap:4px}
+    .sc-v{font-family:var(--mo);font-size:34px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+    .sc-u{font-size:15px;color:var(--txs);font-weight:500}.sc-sp{margin:0 -4px}
+    .sc-st{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-top:8px;border-top:1px solid var(--bdrs)}
+    .sm{display:flex;flex-direction:column;gap:2px}
+    .sml{font-size:10px;color:var(--txm);text-transform:uppercase;letter-spacing:.5px}
+    .smv{font-family:var(--mo);font-size:12px;color:var(--txs);font-weight:500}
+    /* ── Badge ── */
+    .bdg{font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+    .bn{background:var(--grnd);color:var(--grn)}.bw{background:var(--yeld);color:var(--yel)}.bc{background:var(--redd);color:var(--red)}
+    /* ── Mid row ── */
+    .mrow{display:grid;grid-template-columns:290px 1fr;gap:16px;margin-bottom:18px;align-items:start}
+    .dcol{display:flex;flex-direction:column;gap:12px}
+    /* ── Device card ── */
+    .dvc{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rm);padding:16px;display:flex;flex-direction:column;gap:10px}
+    .dvc-on{border-color:rgba(88,166,255,.3)}
+    .dvh{display:flex;align-items:center;gap:10px}
+    .dvico{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;flex-shrink:0}
+    .dv-blu{background:var(--blud);color:var(--blu)}.dv-grn{background:var(--grnd);color:var(--grn)}
+    .dvn{flex:1;font-size:14px;font-weight:600;color:var(--tx)}
+    .don{background:var(--blud);color:var(--blu);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.5px}
+    .doff{background:var(--elev);color:var(--txm);font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;letter-spacing:.5px}
+    .dind{display:flex;align-items:center;gap:6px;font-size:12px}
+    .ia{color:var(--blu)}.ii{color:var(--txm)}
+    .idot{width:6px;height:6px;border-radius:50%;background:currentColor}
+    .ia .idot{animation:pulse 1.5s ease-in-out infinite}
+    .dtrg{font-size:12px;color:var(--txs);background:var(--elev);padding:6px 10px;border-radius:var(--rs)}
+    .rtw{display:flex;flex-direction:column;gap:4px}.rtb{height:4px;background:var(--elev);border-radius:2px;overflow:hidden}
+    .rtf{height:100%;background:var(--blu);border-radius:2px;transition:width .4s}
+    .rtl{font-size:11px;color:var(--txm);font-family:var(--mo)}
+    /* ── Chart card ── */
+    .cc{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
+    .cch{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 12px;border-bottom:1px solid var(--bdrs);gap:12px;flex-wrap:wrap}
+    .cct{font-size:14px;font-weight:600}.ccc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .ccb{padding:16px 8px 8px 0}
+    .cleg{display:flex;gap:4px;flex-wrap:wrap}
+    .lb{display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid transparent;cursor:pointer;transition:all .15s}
+    .lba{color:var(--ac);border-color:var(--ac)}
+    .lbm{color:var(--txm);background:var(--elev);opacity:.6}
+    .ldot{width:7px;height:7px;border-radius:50%}
+    .trange{display:flex;gap:2px;background:var(--elev);border-radius:6px;padding:2px}
+    .tb{padding:4px 10px;border-radius:4px;font-size:11px;font-weight:600;color:var(--txm);cursor:pointer;transition:all .15s;letter-spacing:.3px}
+    .tb:hover{color:var(--tx);background:var(--hvr)}.tba{background:var(--surf);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+    .ctt{background:var(--elev);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 12px;font-size:12px;min-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+    .ctt-t{color:var(--txm);font-size:11px;margin-bottom:6px;font-family:var(--mo)}
+    .ctt-r{display:flex;align-items:center;gap:6px;padding:2px 0}
+    .ctt-d{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    .ctt-l{flex:1;color:var(--txs)}.ctt-v{font-family:var(--mo);font-weight:500;color:var(--tx)}
+    .cemp{height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--txm);font-size:13px}
+    /* ── Panels ── */
+    .prow{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+    .pnl{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
+    .ph{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--bdrs)}
+    .pt{font-size:14px;font-weight:600}
+    .pbd{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--redd);color:var(--red)}
+    .pb{padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+    .psec{font-size:11px;font-weight:600;color:var(--txm);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+    /* ── Alerts ── */
+    .aemp{display:flex;align-items:center;gap:8px;padding:12px 0;color:var(--grn);font-size:13px}
+    .ai{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:var(--rs);border-left:3px solid transparent}
+    .ai-w{background:var(--yeld);border-left-color:var(--yel)}.ai-c{background:var(--redd);border-left-color:var(--red)}.ai-r{background:var(--elev);border-left-color:var(--bdr);opacity:.6}
+    .ail{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0}.aiic{font-size:14px;line-height:1.4;flex-shrink:0}
+    .aib{flex:1;min-width:0}.ail2{font-size:12px;font-weight:600;color:var(--tx);margin-bottom:2px}
+    .aim{font-size:11px;color:var(--txs);margin-bottom:3px;line-height:1.4}.ait{font-size:10px;color:var(--txm);font-family:var(--mo)}
+    /* ── Thresholds ── */
+    .thl{display:flex;flex-direction:column;gap:2px}
+    .thr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--rs);transition:background .15s}
+    .thr:hover{background:var(--elev)}.thic{font-size:14px;width:20px;text-align:center;flex-shrink:0}
+    .thb{flex:1;min-width:0}.thl2{font-size:12px;color:var(--txs);display:block}.thn{font-size:10px;color:var(--txm);display:block}
+    .thv{font-family:var(--mo);font-size:12px;font-weight:500;color:var(--tx);white-space:nowrap}
+    .thf{display:flex;flex-direction:column;gap:12px}.fg{display:flex;flex-direction:column;gap:4px}
+    .fl{font-size:12px;font-weight:500;color:var(--txs);display:flex;flex-direction:column;gap:2px}.fh{font-size:10px;color:var(--txm);font-weight:400}
+    .fi{background:var(--elev);border:1px solid var(--bdr);border-radius:var(--rs);padding:7px 10px;color:var(--tx);font-size:13px;font-family:var(--mo);width:100%;transition:border-color .15s}
+    .fi:focus{outline:none;border-color:var(--blu)}.sok{font-size:12px;color:var(--grn);font-weight:500}
+    /* ── System status ── */
+    .sysc{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+    .sysh{display:flex;align-items:center;justify-content:space-between}.sysl{font-size:13px;font-weight:500;color:var(--txs)}
+    .sdot{width:9px;height:9px;border-radius:50%}.sdon{background:var(--grn);animation:pulse 2s ease-in-out infinite}.sdoff{background:var(--txm)}
+    .sysr{display:flex;flex-direction:column;gap:6px}
+    .sr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--bdrs);font-size:12px}
+    .sr:last-child{border-bottom:none}.srl{color:var(--txm)}.srv{font-family:var(--mo);font-weight:500;color:var(--tx)}
+    .cg{color:var(--grn)}.cr{color:var(--red)}.cy{color:var(--yel)}
+    /* ── Table ── */
+    .tc{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
+    .tch{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--bdrs)}
+    .tct{font-size:14px;font-weight:600}.tcc{font-size:12px;color:var(--txm);font-family:var(--mo)}.tscr{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th{padding:9px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--txm);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bdr);white-space:nowrap;background:var(--elev)}
+    td{padding:9px 14px;border-bottom:1px solid var(--bdrs);color:var(--txs);white-space:nowrap}
+    tbody tr:last-child td{border-bottom:none}tbody tr:hover td{background:var(--elev)}
+    .mono{font-family:var(--mo);font-size:12px}.tdt{color:var(--txm);font-size:11px}
+    .cw{color:var(--yel)!important}.cc2{color:var(--red)!important}
+    .db{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.5px}
+    .dbon{background:var(--blud);color:var(--blu)}.dboff{background:var(--elev);color:var(--txm)}
+    .te{padding:40px 20px;text-align:center;color:var(--txm);font-size:13px}
+    /* ── Buttons ── */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--rs);font-weight:500;transition:all .15s;cursor:pointer;white-space:nowrap;font-family:var(--fn)}
+    .bsm{padding:5px 11px;font-size:12px}.bprim{background:var(--grn);color:#0d1117;font-weight:600;border:none}
+    .bprim:hover{background:#52d466}.bprim:disabled{opacity:.5;cursor:default}
+    .bout{border:1px solid var(--bdr);color:var(--txs);background:transparent}
+    .bout:hover{border-color:var(--txm);color:var(--tx);background:var(--elev)}
+    .bghost{color:var(--txm);background:none;border:none}.bghost:hover{color:var(--tx);background:var(--elev)}
+    .sptip{background:var(--elev);border:1px solid var(--bdr);border-radius:4px;padding:4px 7px;font-size:11px;font-family:var(--mo);color:var(--tx)}
+    /* ── Skeleton / Error ── */
+    .sklg{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .skl{height:160px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);animation:shimmer 1.4s ease-in-out infinite}
+    .errs{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px;text-align:center}
+    .erri{font-size:40px}.errs h2{font-size:18px}.errs p{font-size:13px;color:var(--txm);max-width:360px}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    @keyframes shimmer{0%,100%{opacity:.5}50%{opacity:1}}
+    @media(max-width:1200px){.srow{grid-template-columns:repeat(2,1fr)}.mrow{grid-template-columns:1fr}.dcol{display:grid;grid-template-columns:1fr 1fr}}
+    @media(max-width:768px){.main{padding:16px}.hdr{padding:0 16px}.hcenter{display:none}.srow{grid-template-columns:1fr 1fr}.prow{grid-template-columns:1fr}}
+    @media(max-width:480px){.srow{grid-template-columns:1fr}.dcol{display:flex;flex-direction:column}}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+'use strict';
+const {useState,useEffect,useCallback,useRef}=React;
+const {ComposedChart,Line,AreaChart,Area,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer}=Recharts;
+
+function ago(d){if(!d)return'Never';const ms=Date.now()-new Date(d).getTime();if(ms<5e3)return'just now';if(ms<6e4)return`${Math.round(ms/1e3)}s ago`;if(ms<36e5)return`${Math.round(ms/6e4)}m ago`;if(ms<864e5)return`${Math.round(ms/36e5)}h ago`;return`${Math.round(ms/864e5)}d ago`;}
+function fmtHM(ts){if(!ts)return'';const d=new Date(ts);return`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+function fmtMD(ts){if(!ts)return'';const d=new Date(ts);return`${d.getMonth()+1}/${d.getDate()}`;}
+function fmtFull(ts){if(!ts)return'—';const d=new Date(ts);const mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return`${mn[d.getMonth()]} ${d.getDate()}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;}
+
+const api={
+  async g(p){try{const r=await fetch(p);if(!r.ok)return null;return r.json();}catch{return null;}},
+  async put(p,b){try{const r=await fetch(p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)return null;return r.json();}catch{return null;}},
+  async patch(p){try{const r=await fetch(p,{method:'PATCH'});if(!r.ok)return null;return r.json();}catch{return null;}},
+  latest:()=>api.g('/api/data/latest'),
+  stats:(h)=>api.g(`/api/data/stats?hours=${h||24}`),
+  chart:(h)=>api.g(`/api/data/chart?hours=${h||24}`),
+  reads:(n)=>api.g(`/api/data?limit=${n||12}`),
+  alerts:(n)=>api.g(`/api/alerts?limit=${n||15}`),
+  health:()=>api.g('/api/health'),
+  config:()=>api.g('/api/config'),
+  updCfg:(b)=>api.put('/api/config',b),
+  resolve:(id)=>api.patch(`/api/alerts/${id}/resolve`),
+};
+
+function Header({health,config,lastUpdated}){
+  const [now,setNow]=useState(new Date());
+  useEffect(()=>{const id=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(id);},[]);
+  const on=health?.status==='online';
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return(
+    <header className="hdr">
+      <div className="hbrand"><span className="hleaf">🌿</span><div><div className="htitle">GreenSense</div><span className="hsub">{config?.name||'Greenhouse Monitor'}</span></div></div>
+      <div className="hcenter"><div className="hclock">{now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</div><div className="hdate">{days[now.getDay()]}, {months[now.getMonth()]} {now.getDate()}</div></div>
+      <div className="hright">
+        <div className="hmeta"><span className="hupd">{lastUpdated?`Updated ${ago(lastUpdated)}`:'Loading…'}</span><span className="hreads">{(health?.totalReadings||0).toLocaleString()} readings</span></div>
+        <div className={`pill ${on?'p-on':'p-off'}`}><span className="pdot"/>{on?'ESP32 Online':'ESP32 Offline'}</div>
+      </div>
+    </header>
+  );
+}
+
+const CMAP={orange:'var(--orn)',blue:'var(--blu)',green:'var(--grn)',red:'var(--red)'};
+function StatCard({label,value,unit,precision=1,status='normal',color='green',stats,sparklineData=[],sparklineKey,icon}){
+  const ac=CMAP[color]||CMAP.green;
+  const slbl={normal:'Normal',warning:'Warning',critical:'Critical'};
+  const scls=`sc${status==='warning'?' sc-w':status==='critical'?' sc-c':''}`;
+  const dv=(value!=null)?Number(value).toFixed(precision):'—';
+  const SpTip=({active,payload})=>{if(!active||!payload?.length)return null;return<div className="sptip">{Number(payload[0].value).toFixed(precision)}{unit}</div>;};
+  return(
+    <div className={scls}>
+      <div className="sc-top">
+        <div className="sc-ico" style={{color:ac}}>{icon}</div>
+        <div className="sc-lr"><span className="sc-lbl">{label}</span><span className={`bdg ${status==='normal'?'bn':status==='warning'?'bw':'bc'}`}>{slbl[status]}</span></div>
+      </div>
+      <div className="sc-vr"><span className="sc-v" style={{color:ac}}>{dv}</span><span className="sc-u">{unit}</span></div>
+      {sparklineData.length>2&&(
+        <div className="sc-sp">
+          <ResponsiveContainer width="100%" height={44}>
+            <AreaChart data={sparklineData} margin={{top:4,right:0,bottom:0,left:0}}>
+              <defs><linearGradient id={`sg${sparklineKey}`} x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={ac} stopOpacity={.25}/><stop offset="95%" stopColor={ac} stopOpacity={0}/></linearGradient></defs>
+              <Tooltip content={<SpTip/>}/>
+              <Area type="monotone" dataKey={sparklineKey} stroke={ac} strokeWidth={1.5} fill={`url(#sg${sparklineKey})`} dot={false} isAnimationActive={false}/>
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      {stats&&(
+        <div className="sc-st">
+          <div className="sm"><span className="sml">Avg</span><span className="smv">{stats.avg?.toFixed(precision)}{unit}</span></div>
+          <div className="sm"><span className="sml">Min</span><span className="smv">{stats.min?.toFixed(precision)}{unit}</span></div>
+          <div className="sm"><span className="sml">Max</span><span className="smv">{stats.max?.toFixed(precision)}{unit}</span></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DeviceCard({name,isOn,runtime,trigger,iconEl,color='blue'}){
+  return(
+    <div className={`dvc${isOn?' dvc-on':''}`}>
+      <div className="dvh"><div className={`dvico dv-${color}`}>{iconEl}</div><span className="dvn">{name}</span><span className={isOn?'don':'doff'}>{isOn?'ON':'OFF'}</span></div>
+      <div className={`dind ${isOn?'ia':'ii'}`}><span className="idot"/>{isOn?'Running':'Standby'}</div>
+      <div className="dtrg">{trigger}</div>
+      {runtime!=null&&(<div className="rtw"><div className="rtb"><div className="rtf" style={{width:`${Math.min(runtime,100)}%`}}/></div><span className="rtl">{runtime}% runtime (24h)</span></div>)}
+    </div>
+  );
+}
+
+const LINES=[
+  {key:'temperature',label:'Temperature',color:'var(--orn)',unit:'°C',axis:'left'},
+  {key:'humidity',label:'Humidity',color:'var(--blu)',unit:'%',axis:'right'},
+  {key:'soilMoisturePercent',label:'Soil Moisture',color:'var(--grn)',unit:'%',axis:'right'},
+];
+const RANGES=[{l:'2H',h:2},{l:'6H',h:6},{l:'24H',h:24},{l:'7D',h:168}];
+
+function CTT({active,payload,label}){
+  if(!active||!payload?.length)return null;
+  return(
+    <div className="ctt">
+      <p className="ctt-t">{fmtFull(label)}</p>
+      {payload.map(e=>{const ln=LINES.find(l=>l.key===e.dataKey);return(<div key={e.dataKey} className="ctt-r"><span className="ctt-d" style={{background:e.color}}/><span className="ctt-l">{ln?.label}</span><span className="ctt-v">{e.value!=null?`${Number(e.value).toFixed(1)}${ln?.unit||''}`:'—'}</span></div>);})}
+    </div>
+  );
+}
+
+function SensorChart({data,hours,onHoursChange}){
+  const [vis,setVis]=useState({temperature:true,humidity:true,soilMoisturePercent:true});
+  const tog=k=>setVis(p=>({...p,[k]:!p[k]}));
+  const ftick=ts=>hours<=24?fmtHM(ts):fmtMD(ts);
+  return(
+    <div className="cc">
+      <div className="cch">
+        <h2 className="cct">Sensor Trends</h2>
+        <div className="ccc">
+          <div className="cleg">
+            {LINES.map(l=>(
+              <button key={l.key} className={`lb ${vis[l.key]?'lba':'lbm'}`}
+                style={vis[l.key]?{background:`color-mix(in srgb,${l.color} 12%,transparent)`,borderColor:l.color,color:l.color}:{}}
+                onClick={()=>tog(l.key)}>
+                <span className="ldot" style={{background:vis[l.key]?l.color:'var(--txm)'}}/>{l.label}
+              </button>
+            ))}
+          </div>
+          <div className="trange">{RANGES.map(r=><button key={r.h} className={`tb${hours===r.h?' tba':''}`} onClick={()=>onHoursChange(r.h)}>{r.l}</button>)}</div>
+        </div>
+      </div>
+      <div className="ccb">
+        {(!data||data.length===0)?(
+          <div className="cemp"><span>No data for this range.</span><span style={{fontSize:'11px',opacity:.6}}>Send data from your ESP32 to see trends.</span></div>
+        ):(
+          <ResponsiveContainer width="100%" height={310}>
+            <ComposedChart data={data} margin={{top:8,right:16,bottom:0,left:0}}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--bdr)" vertical={false}/>
+              <XAxis dataKey="timestamp" tickFormatter={ftick} tick={{fill:'var(--txm)',fontSize:11,fontFamily:'var(--mo)'}} axisLine={{stroke:'var(--bdr)'}} tickLine={false} minTickGap={40}/>
+              <YAxis yAxisId="left" domain={['auto','auto']} tick={{fill:'var(--txm)',fontSize:11,fontFamily:'var(--mo)'}} axisLine={false} tickLine={false} tickFormatter={v=>`${v}°`} width={36}/>
+              <YAxis yAxisId="right" orientation="right" domain={[0,100]} tick={{fill:'var(--txm)',fontSize:11,fontFamily:'var(--mo)'}} axisLine={false} tickLine={false} tickFormatter={v=>`${v}%`} width={36}/>
+              <Tooltip content={<CTT/>}/>
+              {LINES.map(l=>vis[l.key]?<Line key={l.key} yAxisId={l.axis} type="monotone" dataKey={l.key} stroke={l.color} strokeWidth={2} dot={false} activeDot={{r:4,strokeWidth:0}} isAnimationActive={false} connectNulls/>:null)}
+            </ComposedChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const AMETA={temperature_high:{label:'High Temperature',icon:'🌡️'},temperature_low:{label:'Low Temperature',icon:'❄️'},humidity_high:{label:'High Humidity',icon:'💧'},humidity_low:{label:'Low Humidity',icon:'🏜️'},soil_dry:{label:'Dry Soil',icon:'🌱'},device_offline:{label:'Device Offline',icon:'📡'}};
+
+function AlertsPanel({alerts,onResolve}){
+  const active=alerts.filter(a=>!a.isResolved);
+  const resolved=alerts.filter(a=>a.isResolved).slice(0,5);
+  return(
+    <div className="pnl">
+      <div className="ph"><h2 className="pt">Alerts</h2>{active.length>0&&<span className="pbd">{active.length} active</span>}</div>
+      <div className="pb">
+        {active.length===0&&<div className="aemp"><span style={{fontSize:'18px'}}>✓</span>All clear — no active alerts</div>}
+        {active.map(a=>{const m=AMETA[a.type]||{label:a.type,icon:'⚠️'};return(
+          <div key={a._id} className={`ai ${a.severity==='critical'?'ai-c':'ai-w'}`}>
+            <div className="ail"><span className="aiic">{m.icon}</span><div className="aib"><div className="ail2">{m.label}</div><div className="aim">{a.message}</div><div className="ait">{ago(a.timestamp)}</div></div></div>
+            <button className="btn bsm bghost" onClick={()=>onResolve(a._id)}>Resolve</button>
+          </div>
+        );})}
+        {resolved.length>0&&(<><p className="psec">Recently Resolved</p>{resolved.map(a=>{const m=AMETA[a.type]||{label:a.type,icon:'✓'};return(<div key={a._id} className="ai ai-r"><span className="aiic">{m.icon}</span><div className="aib"><div className="ail2">{m.label}</div><div className="ait">Resolved {ago(a.resolvedAt)}</div></div></div>);})}</>)}
+      </div>
+    </div>
+  );
+}
+
+function ThresholdsPanel({config,onUpdate}){
+  const [ed,setEd]=useState(false);
+  const [sng,setSng]=useState(false);
+  const [sv,setSv]=useState(false);
+  const [f,setF]=useState({name:'',location:'',temperatureThreshold:'',humidityThreshold:'',soilMoistureThreshold:''});
+  useEffect(()=>{if(config&&!ed)setF({name:config.name||'',location:config.location||'',temperatureThreshold:config.temperatureThreshold||'',humidityThreshold:config.humidityThreshold||'',soilMoistureThreshold:config.soilMoistureThreshold||''});},[config,ed]);
+  const up=(k,v)=>setF(p=>({...p,[k]:v}));
+  const save=async()=>{setSng(true);const r=await onUpdate({name:f.name,location:f.location,temperatureThreshold:parseFloat(f.temperatureThreshold),humidityThreshold:parseFloat(f.humidityThreshold),soilMoistureThreshold:parseInt(f.soilMoistureThreshold,10)});setSng(false);if(r){setEd(false);setSv(true);setTimeout(()=>setSv(false),2000);}};
+  const sp=config?Math.round((1-config.soilMoistureThreshold/4095)*100):'—';
+  const ep=f.soilMoistureThreshold?Math.round((1-parseInt(f.soilMoistureThreshold,10)/4095)*100):'—';
+  const fields=[{k:'name',l:'Device Name',t:'text',h:'',s:undefined},{k:'location',l:'Location',t:'text',h:'',s:undefined},{k:'temperatureThreshold',l:'Fan ON above (°C)',t:'number',h:'Fan activates when temperature exceeds this',s:'0.5'},{k:'soilMoistureThreshold',l:'Pump ON when soil ADC >',t:'number',h:`Higher = drier. ≈${ep}% moisture`,s:'50'},{k:'humidityThreshold',l:'Humidity alert above (%)',t:'number',h:'',s:'1'}];
+  return(
+    <div className="pnl">
+      <div className="ph">
+        <h2 className="pt">Thresholds &amp; Config</h2>
+        <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
+          {sv&&<span className="sok">Saved ✓</span>}
+          {!ed?<button className="btn bsm bout" onClick={()=>setEd(true)}>Edit</button>:<><button className="btn bsm bghost" onClick={()=>setEd(false)}>Cancel</button><button className="btn bsm bprim" onClick={save} disabled={sng}>{sng?'Saving…':'Save'}</button></>}
+        </div>
+      </div>
+      <div className="pb">
+        {ed?(
+          <div className="thf">{fields.map(({k,l,t,h,s})=><div key={k} className="fg"><label className="fl">{l}{h&&<span className="fh">{h}</span>}</label><input className="fi" type={t} step={s} value={f[k]} onChange={e=>up(k,e.target.value)}/></div>)}</div>
+        ):(
+          <div className="thl">
+            {config?<>
+              <TRow i="🌡️" l="Fan ON above" n="Temperature threshold" v={`${config.temperatureThreshold}°C`}/>
+              <TRow i="🌱" l="Pump ON when soil ADC >" n="Soil dryness threshold" v={`${config.soilMoistureThreshold} (≈${sp}% moisture)`}/>
+              <TRow i="💧" l="Humidity alert above" n="Humidity threshold" v={`${config.humidityThreshold}%`}/>
+              <TRow i="📍" l="Location" n="" v={config.location}/>
+            </>:<div style={{color:'var(--txm)',fontSize:'13px',padding:'8px 0'}}>Loading…</div>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+function TRow({i,l,n,v}){return(<div className="thr"><span className="thic">{i}</span><div className="thb"><span className="thl2">{l}</span>{n&&<span className="thn">{n}</span>}</div><span className="thv">{v}</span></div>);}
+
+function SysStatus({health,config}){
+  const on=health?.status==='online';
+  return(
+    <div className="sysc">
+      <div className="sysh"><span className="sysl">System Status</span><span className={`sdot ${on?'sdon':'sdoff'}`}/></div>
+      <div className="sysr">
+        <div className="sr"><span className="srl">ESP32</span><span className={`srv ${on?'cg':'cr'}`}>{on?'Online':'Offline'}</span></div>
+        <div className="sr"><span className="srl">Last Seen</span><span className="srv">{ago(health?.lastSeen)}</span></div>
+        <div className="sr"><span className="srl">Total Readings</span><span className="srv">{(health?.totalReadings||0).toLocaleString()}</span></div>
+        <div className="sr"><span className="srl">Active Alerts</span><span className={`srv ${health?.activeAlerts>0?'cy':'cg'}`}>{health?.activeAlerts||0}</span></div>
+        <div className="sr"><span className="srl">Location</span><span className="srv">{config?.location||'—'}</span></div>
+      </div>
+    </div>
+  );
+}
+
+function RecentReadings({readings,config}){
+  if(!readings||readings.length===0)return(<div className="tc"><div className="tch"><h2 className="tct">Recent Readings</h2></div><div className="te">No readings yet. Send data from your ESP32.</div></div>);
+  const rows=[...readings].reverse().slice(0,12);
+  const ws=(v,t,p=1)=>{if(v==null||!t)return{c:'',d:Number(v||0).toFixed(p)};const ex=v>t;const big=v>t+5;return{c:big?'cc2':ex?'cw':'',d:Number(v).toFixed(p)};};
+  return(
+    <div className="tc">
+      <div className="tch"><h2 className="tct">Recent Readings</h2><span className="tcc">{rows.length} entries</span></div>
+      <div className="tscr">
+        <table>
+          <thead><tr><th>Timestamp</th><th>Temp (°C)</th><th>Humidity (%)</th><th>Soil ADC</th><th>Moisture %</th><th>Heat Index</th><th>Fan</th><th>Pump</th></tr></thead>
+          <tbody>
+            {rows.map(r=>{
+              const t=ws(r.temperature,config?.temperatureThreshold,1);
+              const h=ws(r.humidity,config?.humidityThreshold,0);
+              const s=ws(r.soilMoisture,config?.soilMoistureThreshold,0);
+              return(<tr key={r._id}><td className="mono tdt">{fmtFull(r.timestamp)}</td><td className={`mono ${t.c}`}>{t.d}°C</td><td className={`mono ${h.c}`}>{h.d}%</td><td className={`mono ${s.c}`}>{s.d}</td><td className="mono">{r.soilMoisturePercent??'—'}%</td><td className="mono">{r.heatIndex?.toFixed(1)??'—'}°C</td><td><span className={`db ${r.fan?'dbon':'dboff'}`}>{r.fan?'ON':'OFF'}</span></td><td><span className={`db ${r.pump?'dbon':'dboff'}`}>{r.pump?'ON':'OFF'}</span></td></tr>);
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+const ICO={
+  temp:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>,
+  humid:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>,
+  soil:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>,
+  fan:(on)=><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{animation:on?'spin 1.5s linear infinite':'none'}}><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412z"/><circle cx="12" cy="12" r="1"/></svg>,
+  pump:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a5 5 0 0 1 5 5v3H7V7a5 5 0 0 1 5-5z"/><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M12 14v3"/></svg>,
+};
+
+function App(){
+  const [latest,setLatest]=useState(null);
+  const [stats,setStats]=useState(null);
+  const [chart,setChart]=useState([]);
+  const [reads,setReads]=useState([]);
+  const [alerts,setAlerts]=useState([]);
+  const [health,setHealth]=useState(null);
+  const [cfg,setCfg]=useState(null);
+  const [hrs,setHrs]=useState(24);
+  const [loading,setLoading]=useState(true);
+  const [upd,setUpd]=useState(null);
+  const [err,setErr]=useState(false);
+  const hrsRef=useRef(hrs);hrsRef.current=hrs;
+
+  const fetchAll=useCallback(async()=>{
+    const [l,s,c,r,al,h,cf]=await Promise.all([api.latest(),api.stats(24),api.chart(hrsRef.current),api.reads(12),api.alerts(15),api.health(),api.config()]);
+    if(!h&&!l)setErr(true);else setErr(false);
+    if(l)setLatest(l);if(s&&!s.noData)setStats(s);if(c)setChart(c);
+    if(r)setReads(r);if(al)setAlerts(al);if(h)setHealth(h);if(cf)setCfg(cf);
+    setUpd(new Date());setLoading(false);
+  },[]);
+
+  useEffect(()=>{fetchAll();const id=setInterval(fetchAll,10000);return()=>clearInterval(id);},[fetchAll]);
+  useEffect(()=>{api.chart(hrs).then(d=>{if(d)setChart(d);});},[hrs]);
+
+  const resolve=async(id)=>{const u=await api.resolve(id);if(u)setAlerts(p=>p.map(a=>a._id===id?{...a,isResolved:true,resolvedAt:u.resolvedAt}:a));};
+  const updCfg=async(b)=>{const r=await api.updCfg(b);if(r)setCfg(r);return r;};
+
+  const gst=(v,t)=>{if(v==null||!t)return'normal';if(v>=t+5)return'critical';if(v>=t)return'warning';return'normal';};
+  const ts=gst(latest?.temperature,cfg?.temperatureThreshold);
+  const hs=gst(latest?.humidity,cfg?.humidityThreshold);
+  const ss=gst(latest?.soilMoisture,cfg?.soilMoistureThreshold);
+  const spk=chart.slice(-30);
+
+  if(err&&loading)return(
+    <div className="app"><div className="errs"><div className="erri">⚡</div><h2>Cannot reach the server</h2><p>Make sure the backend is running on port 5000 and MongoDB is connected.</p><button className="btn bsm bprim" onClick={fetchAll} style={{marginTop:'8px'}}>Retry</button></div></div>
+  );
+
+  return(
+    <div className="app">
+      <Header health={health} config={cfg} lastUpdated={upd}/>
+      <main className="main">
+        {loading?(<div className="sklg">{[0,1,2,3,4,5,6,7].map(i=><div key={i} className="skl"/>)}</div>):(
+          <>
+            <section className="srow">
+              <StatCard label="Temperature" value={latest?.temperature} unit="°C" precision={1} status={ts} color="orange" stats={stats?.temperature} sparklineData={spk} sparklineKey="temperature" icon={ICO.temp}/>
+              <StatCard label="Humidity" value={latest?.humidity} unit="%" precision={0} status={hs} color="blue" stats={stats?.humidity} sparklineData={spk} sparklineKey="humidity" icon={ICO.humid}/>
+              <StatCard label="Soil Moisture" value={latest?.soilMoisturePercent} unit="%" precision={0} status={ss} color="green"
+                stats={stats?{avg:stats.soilMoisture?.avgPercent,min:Math.round((1-(stats.soilMoisture?.max||0)/4095)*100),max:Math.round((1-(stats.soilMoisture?.min||4095)/4095)*100)}:null}
+                sparklineData={spk} sparklineKey="soilMoisturePercent" icon={ICO.soil}/>
+              <SysStatus health={health} config={cfg}/>
+            </section>
+            <section className="mrow">
+              <div className="dcol">
+                <p className="stitle">Devices</p>
+                <DeviceCard name="Cooling Fan" isOn={latest?.fan??false} runtime={stats?.fanRuntime} trigger={latest?.fan?`Temp ${latest?.temperature}°C > ${cfg?.temperatureThreshold}°C`:'Within range'} iconEl={ICO.fan(latest?.fan)} color="blue"/>
+                <DeviceCard name="Water Pump" isOn={latest?.pump??false} runtime={stats?.pumpRuntime} trigger={latest?.pump?`Soil dry (${latest?.soilMoisturePercent}%)`:'Soil adequate'} iconEl={ICO.pump} color="green"/>
+              </div>
+              <SensorChart data={chart} hours={hrs} onHoursChange={setHrs}/>
+            </section>
+            <section className="prow">
+              <AlertsPanel alerts={alerts} onResolve={resolve}/>
+              <ThresholdsPanel config={cfg} onUpdate={updCfg}/>
+            </section>
+            <RecentReadings readings={reads} config={cfg}/>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
